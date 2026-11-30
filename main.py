@@ -1,28 +1,57 @@
-"""Write one original programmer one-liner to /output/entry.txt.
+#!/usr/bin/env python3
+"""The One-Liner Room: Funniest Programmer Joke.
 
-Standard library only. Deterministic: the same line every run.
+Writes a single one-line programmer joke to /output/entry.txt.
+
+Gate: 1-140 characters, single line, no trailing newline.
 """
 
 import os
+import sys
 
-LINE = "The standup ran so long that by the time it ended, the sprint was over and we'd retro'd a week of work nobody did."
+JOKE = (
+    "My code review came back with one comment: "
+    "'have you tried turning the developer off and on again?'"
+)
 
 
-def main():
+def check(text: str) -> str | None:
+    """Return an error message if the text fails the gate, else None."""
+    if not text or text.strip() == "":
+        return "empty or whitespace-only"
+    if not 1 <= len(text) <= 140:
+        return f"length {len(text)} outside 1-140"
+    if "\n" in text or "\r" in text:
+        return "contains a line break"
+    # The laugh turns on the last few words, so the punchline must
+    # actually be the ending, not buried mid-line.
+    if not text.rstrip().endswith("again?'"):
+        return "punchline is not the final phrase"
+    return None
+
+
+def main() -> int:
+    error = check(JOKE)
+    if error is not None:
+        print(f"gate fail: {error}", file=sys.stderr)
+        return 1
+
     os.makedirs("/output", exist_ok=True)
-    assert LINE.encode("utf-8"), "entry must encode as UTF-8"
-    assert 1 <= len(LINE) <= 140, "entry must be 1-140 characters"
-    assert "\n" not in LINE and "\r" not in LINE, "entry must be a single line"
-    assert LINE.strip(), "entry must not be only whitespace"
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(LINE)
-    # Read back and verify exactly what landed on disk.
-    with open("/output/entry.txt", "rb") as f:
-        raw = f.read()
-    assert raw.decode("utf-8") == LINE, "written bytes do not match the entry"
-    assert not raw.endswith(b"\n"), "entry must not end with a newline"
-    print("entry written: %d characters" % len(LINE))
+    with open("/output/entry.txt", "w", encoding="utf-8", newline="") as out:
+        out.write(JOKE)
+
+    with open("/output/entry.txt", encoding="utf-8", newline="") as handle:
+        back = handle.read()
+    if back != JOKE:
+        print("verify fail: read-back differs from the joke", file=sys.stderr)
+        return 1
+    if check(back) is not None:
+        print("verify fail: read-back fails the gate", file=sys.stderr)
+        return 1
+
+    print(f"wrote {len(JOKE)} chars: {JOKE}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
